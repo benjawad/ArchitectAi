@@ -287,7 +287,7 @@ class TestArchitectureVisitor:
         """Should correctly identify self.attribute references"""
         visitor = ArchitectureVisitor()
         
-        code = "x = self.var"
+        code = "self.var = x"
         tree = ast.parse(code)
         assign = tree.body[0].targets[0]
         
