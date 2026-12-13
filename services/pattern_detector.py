@@ -80,6 +80,9 @@ class PatternDetectorAST(ast.NodeVisitor):
             "decorators": [self._get_name(d) for d in node.decorator_list],
             "has_new": False,
             "has_init": False,
+            "instance_vars": [],      # self.x = ... anywhere in the class
+            "wrapped_attrs": [],      # self.x = <__init__ parameter>
+            "delegating_methods": [], # public methods that call self.<wrapped>.<method>()
         }
         
         for item in node.body:
@@ -94,11 +97,37 @@ class PatternDetectorAST(ast.NodeVisitor):
                     class_info["has_new"] = True
                 if item.name == "__init__":
                     class_info["has_init"] = True
+                    params = {arg.arg for arg in item.args.args if arg.arg != "self"}
+                    for sub in ast.walk(item):
+                        if (isinstance(sub, ast.Assign)
+                                and isinstance(sub.value, ast.Name)
+                                and sub.value.id in params):
+                            for target in sub.targets:
+                                attr = self._self_attr_name(target)
+                                if attr:
+                                    class_info["wrapped_attrs"].append(attr)
+                for sub in ast.walk(item):
+                    if isinstance(sub, (ast.Assign, ast.AnnAssign)):
+                        targets = sub.targets if isinstance(sub, ast.Assign) else [sub.target]
+                        for target in targets:
+                            attr = self._self_attr_name(target)
+                            if attr and attr not in class_info["instance_vars"]:
+                                class_info["instance_vars"].append(attr)
             
             elif isinstance(item, ast.Assign):
                 for target in item.targets:
                     if isinstance(target, ast.Name):
                         class_info["class_vars"].append(target.id)
+        
+        # Public methods that forward to a wrapped object: self.<wrapped>.<method>(...)
+        for item in node.body:
+            if isinstance(item, ast.FunctionDef) and not item.name.startswith("_"):
+                for sub in ast.walk(item):
+                    if (isinstance(sub, ast.Call)
+                            and isinstance(sub.func, ast.Attribute)
+                            and self._self_attr_name(sub.func.value) in class_info["wrapped_attrs"]):
+                        class_info["delegating_methods"].append(item.name)
+                        break
         
         self.classes[node.name] = class_info
         self.generic_visit(node)
@@ -220,7 +249,7 @@ class PatternDetectorAST(ast.NodeVisitor):
                 score += 0.5
             
             # Look for list of observers
-            observer_lists = [v for v in info["class_vars"] 
+            observer_lists = [v for v in info["class_vars"] + info["instance_vars"]
                             if any(keyword in v.lower() 
                                   for keyword in ["observer", "listener", "subscriber"])]
             
@@ -281,16 +310,20 @@ class PatternDetectorAST(ast.NodeVisitor):
                 evidence.append(f"Class name suggests adapter: {name}")
                 score += 0.4
             
-            # Check for composition (has instance variable of another class)
-            # This is heuristic - needs better type analysis
-            if info["has_init"] and len(info["methods"]) > 2:
-                evidence.append("Has composition and delegates methods")
-                score += 0.3
-            
-            # Check if class has same method names as potential adaptee
-            # (requires cross-class analysis, simplified here)
-            if len(info["methods"]) >= 3:
+            # Composition: __init__ stores an object it receives
+            if info["wrapped_attrs"]:
+                evidence.append(f"Wraps an injected object: {info['wrapped_attrs']}")
                 score += 0.2
+            
+            # Delegation: public methods forward calls to the wrapped object
+            public_methods = [m["name"] for m in info["methods"] if not m["name"].startswith("_")]
+            if info["delegating_methods"]:
+                evidence.append(f"Delegates to the wrapped object: {info['delegating_methods']}")
+                score += 0.2
+                # Thin wrapper: every public method only forwards
+                if public_methods and set(public_methods) <= set(info["delegating_methods"]):
+                    evidence.append("Every public method forwards to the wrapped object")
+                    score += 0.2
             
             if score >= 0.5:
                 self.detections.append(PatternDetection(
@@ -303,6 +336,14 @@ class PatternDetectorAST(ast.NodeVisitor):
                 ))
     
     # Helper methods
+    def _self_attr_name(self, node):
+        """Return 'x' for a `self.x` node, else None"""
+        if (isinstance(node, ast.Attribute)
+                and isinstance(node.value, ast.Name)
+                and node.value.id == "self"):
+            return node.attr
+        return None
+    
     def _get_name(self, node) -> str:
         """Extract name from AST node"""
         if isinstance(node, ast.Name):
