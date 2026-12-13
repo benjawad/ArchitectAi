@@ -24,7 +24,6 @@ share/python-wheels/
 .installed.cfg
 *.egg
 MANIFEST
-tests/
 
 # Virtual Environments
 venv/
@@ -57,7 +56,6 @@ env/
 htmlcov/
 .tox/
 .hypothesis/
-pytest.ini
 coverage.xml
 .nose*
 
@@ -67,7 +65,6 @@ coverage.xml
 .env
 .env.local
 .env.*.local
-.env.example  # Only if it contains real values - use .env.example.template instead
 *.key
 *.pem
 secrets/
@@ -118,9 +115,10 @@ results/
 diagrams/
 uml_output/
 
-# Demo/Archive files
-demo_*.zip
+# Demo/Archive files (the two demo projects used by the app are kept)
 *.zip
+!demo_ecommerce.zip
+!demo_fastapi.zip
 temp_projects/
 temp_demo/
 
@@ -138,7 +136,6 @@ model_cache/
 # ============================================================================
 # DOCKER
 # ============================================================================
-.dockerignore
 docker-compose.override.yml
 
 # ============================================================================
@@ -184,12 +181,6 @@ Thumbs.db
 .AppleDouble
 .LSOverride
 ._*
-
-# ============================================================================
-# GIT
-# ============================================================================
-.git/
-.github/secrets/
 
 # ============================================================================
 # MISC
