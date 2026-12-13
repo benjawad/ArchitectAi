@@ -2854,8 +2854,16 @@ details[open] summary {
 
 
 if __name__ == "__main__":
-    port = int(os.getenv("BL_SERVER_PORT", 80))
+    # Port: Blaxel (BL_SERVER_PORT), Render/Heroku-style hosts (PORT),
+    # Hugging Face Spaces (GRADIO_SERVER_PORT), else Gradio's default 7860.
+    port = int(
+        os.getenv("BL_SERVER_PORT")
+        or os.getenv("PORT")
+        or os.getenv("GRADIO_SERVER_PORT")
+        or 7860
+    )
     demo.launch(
+        server_name=os.getenv("GRADIO_SERVER_NAME", "0.0.0.0"),
         server_port=port,
         share=False,
         theme=architectai_theme,

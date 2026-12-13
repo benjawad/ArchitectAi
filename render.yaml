@@ -5,4 +5,6 @@ services:
     region: frankfurt
     plan: free
     buildCommand: "pip install -r requirements.txt"
-    startCommand: "gunicorn app:app"
+    # app.py is a Gradio app (not a WSGI app), so it is started directly.
+    # It listens on $PORT, which Render provides.
+    startCommand: "python app.py"
