@@ -1,7 +1,9 @@
-# 1. صورة بايثون الأساسية
+# ArchitectAI MCP server image.
+# Runs the FastMCP server defined in server.py (via agent.py) over SSE.
+
 FROM python:3.10-slim
 
-# 2. تثبيت Java و Graphviz (ضروري لـ PlantUML)
+# Java and Graphviz are needed to render PlantUML diagrams locally.
 RUN apt-get update && apt-get install -y default-jre graphviz git && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
 
@@ -14,7 +16,4 @@ COPY . .
 
 EXPOSE 8080
 
-
-ENV BL_SERVER_PORT=80
-EXPOSE 80
 CMD ["fastmcp", "run", "agent.py", "--transport", "sse", "--port", "8080"]
