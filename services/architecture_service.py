@@ -14,6 +14,7 @@ class ArchitectureVisitor(ast.NodeVisitor):
         self.structure = []
         self.current_class = None  # State to track which class we are inside
         self.global_functions = [] # Store standalone functions here
+        self.current_param_types = {}  # Annotated parameters of the function being visited
 
     def visit_ClassDef(self, node):
         """
@@ -45,8 +46,18 @@ class ArchitectureVisitor(ast.NodeVisitor):
             self.current_class["methods"].append(method_info)
         else:
             self.global_functions.append(method_info)
-          
+
+        # Remember annotated parameters (e.g. `product: Product`) so that
+        # `self.product = product` can be typed from the signature.
+        previous_param_types = self.current_param_types
+        all_args = node.args.posonlyargs + node.args.args + node.args.kwonlyargs
+        self.current_param_types = {
+            arg.arg: self._get_id(arg.annotation)
+            for arg in all_args
+            if arg.annotation is not None
+        }
         self.generic_visit(node)
+        self.current_param_types = previous_param_types
 
     def visit_Module(self, node):
         """
@@ -100,6 +111,9 @@ class ArchitectureVisitor(ast.NodeVisitor):
                 return # Ignore primitives
         elif isinstance(node.value, ast.Constant):
             return 
+        elif isinstance(node.value, ast.Name) and node.value.id in self.current_param_types:
+            # Assigned from an annotated parameter (constructor injection)
+            inferred_type = self.current_param_types[node.value.id]
                 
         self.current_class["attributes"].append({
             "name": target_attr,
