@@ -14,9 +14,9 @@ class Settings(BaseSettings):
     """Application settings loaded from environment variables."""
     
     # ========== FastAPI Settings ==========
-    APP_NAME: str = "Memory Chatbot API"
+    APP_NAME: str = "ArchitectAI"
     APP_VERSION: str = "1.0.0"
-    APP_DESCRIPTION: str = "A chatbot with long-term memory capabilities"
+    APP_DESCRIPTION: str = "Visual architecture analysis for Python projects"
     
     # Server
     HOST: str = "0.0.0.0"
