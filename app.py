@@ -58,17 +58,23 @@ class LLMClientSingleton:
             return self._llm_client
         
         # Define provider strategies with fallbacks
+        factories = {
+            "openai": create_openai_llm,
+            "sambanova": create_sambanova_llm,
+            "nebius": create_nebius_llm,
+            "gemini": create_gemini_llm,
+        }
         strategies = {
-            "openai": [create_openai_llm, create_sambanova_llm, create_nebius_llm],
-            "sambanova": [create_sambanova_llm, create_openai_llm, create_nebius_llm],
-            "nebius": [create_nebius_llm, create_openai_llm, create_sambanova_llm], 
-            "gemini": [create_gemini_llm, create_sambanova_llm, create_nebius_llm], 
+            "openai": ["openai", "sambanova", "nebius"],
+            "sambanova": ["sambanova", "openai", "nebius"],
+            "nebius": ["nebius", "openai", "sambanova"],
+            "gemini": ["gemini", "sambanova", "nebius"],
         }
         
-        factories = strategies.get(preferred_provider, strategies["nebius"])
-        names = ["openai", "sambanova", "nebius", "gemini"]
+        order = strategies.get(preferred_provider, strategies["nebius"])
         
-        for factory, name in zip(factories, names):
+        for name in order:
+            factory = factories[name]
             try:
                 self._llm_client = factory(temperature=temperature)
                 self._current_provider = name
