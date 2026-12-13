@@ -40,7 +40,6 @@ app.py               Gradio interface (6 tabs: single file, project map, use cas
                      sequences, AI proposal, safe refactoring)
 server.py            FastMCP server exposing the analysis as MCP tools
 agent.py             Entry point that starts the FastMCP server
-mcp_server.py        Alternative MCP server built on the low-level mcp SDK
 create_demos.py      Generates the two demo projects (demo_*.zip)
 core/
   llm_providers.py   One provider class per LLM backend

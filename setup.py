@@ -42,7 +42,7 @@ setup(
     },
     entry_points={
         "console_scripts": [
-            "architectai-mcp=mcp_server:main",
+            "architectai-mcp=server:mcp.run",
         ],
     },
     classifiers=[
