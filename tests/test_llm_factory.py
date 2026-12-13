@@ -24,6 +24,29 @@ from core.llm_factory import (
 )
 
 
+@pytest.fixture(autouse=True)
+def fake_provider_credentials(monkeypatch):
+    """
+    Give every provider placeholder credentials.
+
+    These tests check that the factory builds the right client objects.
+    Building a client makes no network call, so dummy values are enough
+    and no real API key is needed to run the suite.
+    """
+    import core.llm_providers as providers
+
+    fake_values = {
+        "NEBIUS_API_KEY": "test-nebius-key",
+        "NEBIUS_ENDPOINT": "https://nebius.example.com/v1",
+        "SAMBANOVA_API_KEY": "test-sambanova-key",
+        "SAMBANOVA_ENDPOINT": "https://sambanova.example.com/v1",
+        "OPENAI_API_KEY": "test-openai-key",
+        "GEMINI_API_KEY": "test-gemini-key",
+    }
+    for name, value in fake_values.items():
+        monkeypatch.setattr(providers.settings, name, value)
+
+
 class TestLLMFactoryCreate:
     """Test LLMFactory.create() method"""
     
